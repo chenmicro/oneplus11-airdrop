@@ -176,7 +176,7 @@ build_helpers() {
 }
 
 build() {
-	# the second flag keeps the work folder's path out of the modules
+	# the second flag keeps the work folder's path out of messages; file names in the symbol table keep it
 	COMMON="-D__ANDROID_COMMON_KERNEL__ -ffile-prefix-map=$WORK=."
 	set_up_tools
 	prepare_kernel
