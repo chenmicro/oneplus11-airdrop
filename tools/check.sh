@@ -24,17 +24,17 @@ check_shell() {
 }
 
 check_c() {
-	files '*.c' '*.h' | xargs pipx run clang-format==18.1.8 \
+	files '*.c' '*.h' | xargs pipx run clang-format==23.1.8 \
 		"$([ -n "$fix" ] && echo -i || echo --dry-run)" --Werror
 }
 
 check_python() {
-	files '*.py' | xargs pipx run black==25.1.0 "$([ -n "$fix" ] && echo --quiet || echo --check)" -l 100
-	files '*.py' | xargs pipx run ruff==0.11.0 check --line-length 100
+	files '*.py' | xargs pipx run black==26.12.0 "$([ -n "$fix" ] && echo --quiet || echo --check)" -l 100
+	files '*.py' | xargs pipx run ruff==0.17.8 check --line-length 100
 }
 
 check_web() {
-	files 'module/webroot/*' | xargs npx --yes prettier@3.5.3 --print-width 100 \
+	files 'module/webroot/*' | xargs npx --yes prettier@3.10.3 --print-width 100 \
 		"$([ -n "$fix" ] && echo --write || echo --check)"
 }
 

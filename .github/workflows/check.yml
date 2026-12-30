@@ -22,12 +22,12 @@ jobs:
       matrix:
         language: [shell, c, python, web, workflows]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install shfmt
         if: matrix.language == 'shell'
-        run: go install mvdan.cc/sh/v3/cmd/shfmt@v3.12.0
+        run: go install mvdan.cc/sh/v3/cmd/shfmt@v3.15.0
       - name: Install actionlint
         if: matrix.language == 'workflows'
-        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
       - name: Check
         run: PATH="$PATH:$HOME/go/bin" tools/check.sh ${{ matrix.language }}

@@ -3,6 +3,7 @@
 
 usage: check.py <phone.symvers> <extra.symvers> <module.ko>...
 """
+
 import os
 import struct
 import sys

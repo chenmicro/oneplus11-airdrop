@@ -19,11 +19,11 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 150
     steps:
-      - uses: actions/checkout@v4   # without submodules: build.sh fetches only the folders it needs, at the pinned commits
+      - uses: actions/checkout@v7   # without submodules: build.sh fetches only the folders it needs, at the pinned commits
       - name: Free disk space
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost; df -h / | tail -1
       - name: Compiler and tools cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: work/tc
           key: tc-${{ hashFiles('kernel/build.sh') }}
@@ -38,13 +38,13 @@ jobs:
           v=$(sed -n 's/^version=//p' module/module.prop)
           tools/build-module.sh out "dist/oneplus11-airdrop-$v-no-firmware.zip"
           (cd dist && sha256sum -- *.zip | tee SHA256SUMS)
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: oneplus11-airdrop
           path: dist/
       - name: Build logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: logs
           path: work/*.log
