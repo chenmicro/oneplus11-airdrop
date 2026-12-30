@@ -1,0 +1,6 @@
+id=oneplus11_airdrop
+name=AirDrop for OnePlus 11 (Quick Share)
+version=v0.1.0
+versionCode=1
+author=oneplus11-airdrop
+description=Send and receive with AirDrop through the built-in Quick Share. CPH2449, build 17.0.1.200 only. Open the module's page for its status, the on/off switch and the log.
