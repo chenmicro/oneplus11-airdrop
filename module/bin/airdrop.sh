@@ -6,6 +6,7 @@
 MODDIR=${0%/*}/..
 . "$MODDIR/lib/common.sh"
 . "$MODDIR/lib/gms.sh"
+. "$MODDIR/lib/speed.sh"
 . "$MODDIR/lib/driver.sh"
 
 CHECK_SECONDS=30
@@ -88,6 +89,7 @@ apply_gms_settings() {
 
 start_mosey() {
 	grant_permissions
+	speed_sync
 	start mosey_server
 	sleep 2
 	service check "$MOSEY_SERVICE" | grep -q ': found' || log "Mosey's daemon did not register"
@@ -101,6 +103,11 @@ start_mosey() {
 
 on_crash() {
 	: >"$STATE/crashed"
+	if [ -e "$STATE/speed.pb" ] && speed_wanted; then # first try without the extra feature
+		echo "switched off after a Wi-Fi crash" >"$STATE/speed_off"
+		rm -f "$STATE/pending"
+		fail "Wi-Fi crash; Faster AirDrop is now off"
+	fi
 	failures=$(($(cat "$STATE/failures" 2>/dev/null || echo 0) + 1))
 	echo $failures >"$STATE/failures"
 	[ $failures -lt 2 ] || echo "the Wi-Fi crashed twice; switch it on to try again" >"$STATE/off"
@@ -144,6 +151,8 @@ watch() {
 	checks=0
 	next_repair=0
 	repair_gap=120
+	next_speed=0
+	speed_gap=20
 	while :; do
 		sleep $CHECK_SECONDS
 		checks=$((checks + 1))
@@ -157,6 +166,13 @@ watch() {
 			apply_gms_settings
 			next_repair=$((checks + repair_gap))
 			repair_gap=$((repair_gap * 2))
+		fi
+		# every 10 minutes, with twice the pause after each change; sooner if something waits
+		if [ -e "$STATE/speed_pending" ] || { [ $((checks % 20)) = 0 ] && [ $checks -ge $next_speed ]; }; then
+			if ! speed_sync && [ ! -e "$STATE/speed_pending" ]; then
+				next_speed=$((checks + speed_gap))
+				speed_gap=$((speed_gap * 2))
+			fi
 		fi
 		if [ $checks = 6 ]; then
 			rm -f "$STATE/pending"

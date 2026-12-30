@@ -15,6 +15,11 @@ OFF_BY_USER="switched off by you"
 PCI_POWER=$SYS/bus/pci/devices/0000:01:00.0/power # the Wi-Fi chip
 ORIGINAL_DRIVER=g36864a3d0b75                     # its scmversion
 
+# The phone and build the module was made for.
+NEED_MODEL=CPH2449
+NEED_BUILD="CPH2449_17.0.1.200(EX01)"
+NEED_KERNEL=5.15.197-android13-8-o-01222-g5db9a745ae6b
+
 . "$MODDIR/lib/manager.sh"
 
 mkdir -p "$STATE"
@@ -41,14 +46,19 @@ s24_driver_loaded() {
 	[ -e "$SYS/module/wonder" ]
 }
 
+# usage: app_info <package> versionCode|versionName
+app_info() {
+	dumpsys package "$1" | sed -n "s/^ *$2=\([^ ]*\).*/\1/p" | head -n 1
+}
+
 # The kernel modules only fit this exact phone and build. After a system update nothing is touched.
 # On failure, WHY says what is different.
 phone_fits() {
-	if [ "$(getprop ro.product.model)" != CPH2449 ]; then
-		WHY="this phone is not a CPH2449"
-	elif [ "$(getprop ro.build.display.id)" != "CPH2449_17.0.1.200(EX01)" ]; then
-		WHY="the system build is not 17.0.1.200(EX01)"
-	elif [ "$(uname -r)" != 5.15.197-android13-8-o-01222-g5db9a745ae6b ]; then
+	if [ "$(getprop ro.product.model)" != "$NEED_MODEL" ]; then
+		WHY="this phone is not a $NEED_MODEL"
+	elif [ "$(getprop ro.build.display.id)" != "$NEED_BUILD" ]; then
+		WHY="the system build is not $NEED_BUILD"
+	elif [ "$(uname -r)" != "$NEED_KERNEL" ]; then
 		WHY="the kernel is a different one"
 	else
 		return 0

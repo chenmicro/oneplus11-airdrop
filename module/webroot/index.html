@@ -115,7 +115,7 @@
         outline: 3px solid var(--act);
         outline-offset: 2px;
       }
-      #sw {
+      .sw {
         flex: none;
         width: 60px;
         min-height: 48px;
@@ -123,7 +123,7 @@
         border: 0;
         background: none;
       }
-      #sw i {
+      .sw i {
         display: block;
         width: 56px;
         height: 32px;
@@ -132,7 +132,7 @@
         position: relative;
         transition: background 0.15s;
       }
-      #sw i:after {
+      .sw i:after {
         content: "";
         position: absolute;
         top: 4px;
@@ -143,15 +143,15 @@
         background: var(--card);
         transition: transform 0.15s;
       }
-      #sw[aria-checked="true"] i {
+      .sw[aria-checked="true"] i {
         background: var(--act);
       }
-      #sw[aria-checked="true"] i:after {
+      .sw[aria-checked="true"] i:after {
         transform: translateX(24px);
       }
       @media (prefers-reduced-motion: reduce) {
-        #sw i,
-        #sw i:after {
+        .sw i,
+        .sw i:after {
           transition: none;
         }
       }
@@ -185,6 +185,13 @@
       dd {
         margin: 0;
         text-align: right;
+        overflow-wrap: anywhere;
+      }
+      dl small {
+        display: block;
+        font-size: 13px;
+        color: var(--dim);
+        overflow-wrap: anywhere;
       }
       pre {
         margin: 0;
@@ -208,14 +215,37 @@
       <section class="card" style="margin-top: 12px">
         <div class="row">
           <p id="swl">Use AirDrop<small>Takes effect after a restart</small></p>
-          <button id="sw" role="switch" aria-checked="false" aria-labelledby="swl" disabled>
+          <button
+            id="sw"
+            class="sw"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="swl"
+            disabled
+          >
             <i></i>
           </button>
         </div>
         <button id="rs" hidden>Restart phone</button>
       </section>
-      <h2>Details</h2>
+      <section class="card" style="margin-top: 12px">
+        <div class="row">
+          <p id="spl">Faster AirDrop<small id="spw">…</small></p>
+          <button
+            id="sp"
+            class="sw"
+            role="switch"
+            aria-checked="false"
+            aria-labelledby="spl"
+            disabled
+          >
+            <i></i>
+          </button>
+        </div>
+      </section>
+      <h2>Now</h2>
       <section class="card"><dl id="dl"></dl></section>
+      <div id="deps"></div>
       <h2>Log</h2>
       <section class="card"><pre id="log">…</pre></section>
     </main>
@@ -243,6 +273,62 @@
         });
       }
       const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+      function line(name, value, match, need) {
+        const d = document.createElement("div"),
+          t = document.createElement("dt"),
+          e = document.createElement("dd");
+        t.textContent = name;
+        e.textContent = (match === "yes" ? "✓ " : match === "no" ? "✗ " : "") + (value || "–");
+        if (match === "no") {
+          e.className = "bad";
+          const n = document.createElement("small");
+          n.textContent = "needs " + need;
+          e.append(n);
+        }
+        d.append(t, e);
+        return d;
+      }
+      const NAMES = {
+        45704091: "Other sharing apps allowed",
+        45723015: "Mosey accepted as provider",
+        sharing_package_whitelist_check_bypass: "App check skipped",
+        45645310: "Transfer messages allowed",
+        45767349: "Settings passed to Mosey's service",
+        45768303: "Join small packets",
+        45768304: "Bundle packets in the chip",
+        45768306: "Automatic speed",
+      };
+      async function details() {
+        try {
+          const groups = new Map();
+          (await run("details")).split("\n").forEach((l) => {
+            const [group, name, value, match, need] = l.split("|");
+            if (!name) return;
+            if (!groups.has(group)) groups.set(group, []);
+            const d = line(NAMES[name] || name, value, match, need);
+            if (NAMES[name]) {
+              const n = document.createElement("small");
+              n.textContent = name;
+              d.firstChild.append(n);
+            }
+            groups.get(group).push(d);
+          });
+          $("deps").replaceChildren(
+            ...[...groups].flatMap(([group, rows]) => {
+              const h = document.createElement("h2"),
+                c = document.createElement("section"),
+                l = document.createElement("dl");
+              h.textContent = group;
+              c.className = "card";
+              l.append(...rows);
+              c.append(l);
+              return [h, c];
+            }),
+          );
+        } catch {
+          $("deps").replaceChildren();
+        }
+      }
       async function load() {
         try {
           const v = {};
@@ -268,31 +354,21 @@
           $("sw").disabled = busy;
           $("sw").setAttribute("aria-checked", next);
           $("rs").hidden = next === now && !/for this boot/.test(s);
-          const set =
-            v.settings === "4"
-              ? "In place"
-              : v.settings === "locked"
-                ? "Phone not unlocked yet"
-                : v.settings === "0"
-                  ? "Not set"
-                  : v.settings + " of 4";
+          const sp = (v.speed || "").match(/^(\w*)(?: \((.*)\))?/);
+          $("sp").disabled = busy;
+          $("sp").setAttribute("aria-checked", v.speed_next === "on");
+          $("spw").textContent =
+            sp[1] === "on"
+              ? "On. No restart needed to change it"
+              : cap(sp[1] === "unavailable" ? "not available" : sp[1]) +
+                (sp[2] ? ": " + sp[2] : "");
           $("dl").replaceChildren(
             ...[
               ["AirDrop link", cap(v.link || "")],
               ["Wi-Fi", cap(v.wifi || "")],
-              ["Wi-Fi driver", cap(v.driver || "")],
               ["Mosey", cap(v.mosey || "")],
-              ["Play services settings", set],
               ["Recent failures", v.failures],
-            ].map(([a, b]) => {
-              const d = document.createElement("div"),
-                t = document.createElement("dt"),
-                e = document.createElement("dd");
-              t.textContent = a;
-              e.textContent = b || "–";
-              d.append(t, e);
-              return d;
-            }),
+            ].map(([a, b]) => line(a, b)),
           );
           $("log").textContent = (await run("log")).trim() || "No entries yet.";
         } catch (e) {
@@ -302,17 +378,20 @@
           $("log").textContent = "–";
         }
       }
-      $("sw").onclick = async () => {
+      async function flip(command) {
         busy = true;
-        $("sw").disabled = true;
+        $("sw").disabled = $("sp").disabled = true;
         try {
-          await run("toggle");
+          await run(command);
         } catch (e) {
           alert(e.message);
         }
         busy = false;
         load();
-      };
+        details();
+      }
+      $("sw").onclick = () => flip("toggle");
+      $("sp").onclick = () => flip("speed");
       $("rs").onclick = () => {
         if (!arm) {
           $("rs").textContent = "Tap again to restart now";
@@ -327,9 +406,13 @@
         run("restart").catch(() => {});
       };
       load();
+      details();
       setInterval(() => {
         if (!document.hidden && !busy) load();
       }, 5000);
+      setInterval(() => {
+        if (!document.hidden && !busy) details();
+      }, 30000);
     </script>
   </body>
 </html>

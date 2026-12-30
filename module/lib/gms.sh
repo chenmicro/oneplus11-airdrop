@@ -28,6 +28,14 @@ gms_count() {
 	echo $count
 }
 
+# Prints "setting=on|off" for each of the four.
+gms_values() {
+	for name in 45704091 45723015 sharing_package_whitelist_check_bypass; do
+		echo "$name=$(grep -qaF "$name" "$NEARBY_PB" 2>/dev/null && echo on || echo off)"
+	done
+	echo "45645310=$(grep -qaF sharing.TRANSFER_UPDATE "$CORE_PB" 2>/dev/null && echo on || echo off)"
+}
+
 # Play services also keeps newer copies of the same settings and prefers them.
 # Lists the ones without our settings.
 gms_newer_copies() {

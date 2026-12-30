@@ -26,5 +26,5 @@ show_on_card() {
 	ksud=${KSUD:-/data/adb/ksud}
 	[ -x "$ksud" ] || return 0
 	KSU_MODULE=$MODULE_ID "$ksud" module config set --temp override.description \
-		"Status: $1. Tap to open the page with the switch and the log." >/dev/null 2>&1
+		"Status: $1. Tap to open the page with the switches and the log." >/dev/null 2>&1
 }
