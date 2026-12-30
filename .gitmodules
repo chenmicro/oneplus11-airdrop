@@ -1,0 +1,9 @@
+[submodule "third_party/SM-S928B-Kernel"]
+	path = third_party/SM-S928B-Kernel
+	url = https://github.com/chenmicro/SM-S928B-Kernel
+	shallow = true
+	update = none
+[submodule "third_party/s23-ultra-tweaks"]
+	path = third_party/s23-ultra-tweaks
+	url = https://github.com/chenmicro/s23-ultra-tweaks
+	shallow = true
