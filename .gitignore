@@ -1,0 +1,9 @@
+work/
+out/
+dist/
+*.zip
+*.ko
+*.bin
+*.elf
+.DS_Store
+.ruff_cache/

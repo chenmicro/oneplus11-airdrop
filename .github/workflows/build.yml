@@ -1,0 +1,50 @@
+# Builds the module from source. The result has no Wi-Fi firmware; see tools/add-firmware.sh.
+name: Build | Module
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4   # without submodules: build.sh fetches only the folders it needs, at the pinned commits
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost; df -h / | tail -1
+      - name: Compiler and tools cache
+        uses: actions/cache@v4
+        with:
+          path: work/tc
+          key: tc-${{ hashFiles('kernel/build.sh') }}
+      - name: Download sources
+        run: kernel/build.sh fetch work out
+      - name: Build the kernel modules
+        run: kernel/build.sh build work out
+      - name: Build the settings tool
+        run: tools/opflags/build.sh "$ANDROID_NDK_LATEST_HOME" out/opflags
+      - name: Package
+        run: |
+          v=$(sed -n 's/^version=//p' module/module.prop)
+          tools/build-module.sh out "dist/oneplus11-airdrop-$v-no-firmware.zip"
+          (cd dist && sha256sum -- *.zip | tee SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oneplus11-airdrop
+          path: dist/
+      - name: Build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: work/*.log

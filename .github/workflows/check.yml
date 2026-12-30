@@ -1,0 +1,33 @@
+name: Check | Languages
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: ${{ matrix.language }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [shell, c, python, web, workflows]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install shfmt
+        if: matrix.language == 'shell'
+        run: go install mvdan.cc/sh/v3/cmd/shfmt@v3.12.0
+      - name: Install actionlint
+        if: matrix.language == 'workflows'
+        run: go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+      - name: Check
+        run: PATH="$PATH:$HOME/go/bin" tools/check.sh ${{ matrix.language }}
