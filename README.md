@@ -23,14 +23,15 @@ through the Quick Share that is already on the phone.
    the zip. This script downloads it from the s23-ultra-tweaks project and checks it:
 
    ```sh
-   tools/add-firmware.sh oneplus11-airdrop-v0.1.0-no-firmware.zip
+   tools/add-firmware.sh oneplus11-airdrop-v0.2.0-no-firmware.zip
    ```
 
    Keep the finished zip to yourself.
 3. Install the zip in KernelSU and restart the phone.
 4. Unlock the phone and wait about a minute. Wi-Fi disconnects briefly while the driver is replaced.
 
-Tap the module in KernelSU to open its page, with the status, the log and an on/off switch.
+Tap the module in KernelSU to open its page, with the status, the switches, the log and what
+the module depends on.
 
 ## Use
 
@@ -42,13 +43,17 @@ Tap the module in KernelSU to open its page, with the status, the log and an on/
 If Apple devices are slow to appear, try a 2.4 GHz Wi-Fi network. On 5 GHz, Quick Share may
 disconnect Wi-Fi while AirDrop is in use.
 
+Mosey reads the whole file once before it contacts the other device. For a file of several GB, that
+takes some seconds.
+
 ## Turn off or remove
 
-Use the switch on the module's page, or remove the module, and restart the phone. The original driver
+Use the "Use AirDrop" switch on the module's page, or remove the module, and restart the phone. The original driver
 and firmware come back with every restart, because no partition is ever changed.
 
 If a start does not finish, the module skips the next boot. After two failures it stays off until you
-switch it on again. If Wi-Fi crashes while AirDrop is loaded, the module restarts the phone.
+switch it on again. If Wi-Fi crashes while AirDrop is loaded, the module restarts the phone,
+the first time with "Faster AirDrop" switched off.
 
 ## How it works
 
@@ -61,14 +66,14 @@ family of Wi-Fi chip, and its firmware does. At each boot the module:
    phone's kernel, with the S24 firmware. The phone's own Wi-Fi calibration stays in use;
 3. loads `wonder`, Google's driver that gives Mosey access to the Wi-Fi chip;
 4. gives Mosey its permissions and sets the four Google Play services settings that connect Quick
-   Share to it;
+   Share to it, and four settings of Mosey itself that make it faster;
 5. keeps watching for Wi-Fi crashes, missing permissions and undone settings.
 
 | Folder | Contents |
 |---|---|
 | `module/` | everything that goes onto the phone. The scripts here are started by KernelSU |
 | `module/bin/` | what runs: the background script and the commands of the page |
-| `module/lib/` | shared parts: Wi-Fi driver, Play services settings, and `manager.sh`, the only file that depends on the root manager |
+| `module/lib/` | shared parts: Wi-Fi driver, Play services settings, Mosey settings, and `manager.sh`, the only file that depends on the root manager |
 | `module/webroot/` | the module's page |
 | `kernel/` | build of the three kernel modules |
 | `tools/` | packaging, firmware script, language checks, Play services settings tool |
@@ -79,14 +84,51 @@ family of Wi-Fi chip, and its firmware does. At each boot the module:
 The model and build number stand for the parts below. A system update can change several of them at
 once, so the module only runs on the one build it was tested with.
 
-| Part | Why |
-|---|---|
-| Kernel and its driver modules | the kernel only loads a driver whose function checksums match (`kernel/phone.symvers`) |
-| Memory layout of `cnss2.ko` and `mhi.ko` | `mhifix` frees memory at exact places in them. It checks the layout first |
-| Wi-Fi chip, PCI ID 17cb:1107 | the S24 firmware is made for this chip family |
-| OnePlus's Wi-Fi driver, settings file and folders | the module covers exactly these files |
-| Mosey, and the line that switches it off | it does the AirDrop part |
-| Google Play services | its settings connect Quick Share to Mosey, and can change with an app update |
+| Part | Comes from | Why the module needs it |
+|---|---|---|
+| Kernel 5.15.197 (`g5db9a745ae6b`) | OnePlus system | it only loads a driver whose function checksums match (`kernel/phone.symvers`) |
+| Memory layout of `cnss2.ko` and `mhi.ko` | OnePlus system, Qualcomm drivers | `mhifix` frees memory at exact places in them. It checks the layout first |
+| Wi-Fi driver, its settings file and folders | OnePlus system, Qualcomm driver | the module covers exactly these files |
+| Line that switches Mosey off (`app_v2.xml`) | OnePlus system | the module takes it out of the list |
+| Wi-Fi chip, PCI ID 17cb:1107 | the phone, made by Qualcomm | the S24 firmware is made for this chip family |
+| Galaxy S24 Wi-Fi driver and `wonder` | this module, from Samsung's, Qualcomm's and Google's source | the driver side of AirDrop |
+| Galaxy S24 Wi-Fi firmware | Samsung and Qualcomm, added by you | it has the Wi-Fi mode that AirDrop needs |
+| Mosey 1.0.927074190 (27391) | Google app, part of the OnePlus system | it does the AirDrop part |
+| Four Mosey settings | the Mosey app | they make AirDrop faster, see below |
+| Four Play services settings | Google Play services, which updates by itself | they connect Quick Share to Mosey |
+| Starting the scripts and showing the page | KernelSU | it runs the module |
+
+The module's page lists what can be read on the phone, with its value, and marks what does not match.
+
+### Settings
+
+All of them are switched off, or missing, until the module sets them.
+
+| Setting | Belongs to | What it does |
+|---|---|---|
+| `45704091` | Play services, Quick Share | lets other sharing apps take part |
+| `45723015` | Play services, Quick Share | accepts Mosey as one of them |
+| `sharing_package_whitelist_check_bypass` | Play services, Quick Share | skips the check of who made the app |
+| `45645310` | Play services, core | allows the messages about a transfer |
+| `45767349` | Mosey | passes the three settings below on to Mosey's service |
+| `45768303` | Mosey | joins small packets into larger ones |
+| `45768304` | Mosey, for the Wi-Fi firmware | lets the chip bundle packets |
+| `45768306` | Mosey, for the Wi-Fi firmware | lets the chip choose the speed |
+
+The Mosey settings are the "Faster AirDrop" switch, which is on by default. Without them AirDrop sends at
+one fixed, slow speed. Measured in single test runs with a Mac:
+
+| Direction | Off | On |
+|---|---|---|
+| Phone to Mac | 11 MB/s | 16 MB/s |
+| Mac to phone | 5 MB/s | 11 MB/s |
+
+The switch works without a restart. If AirDrop is in use, the change waits until its link closes. If Mosey
+has another version, or Wi-Fi crashes, only this feature is switched off. While it is on, Mosey uses its
+built-in values for all its other settings.
+
+The names of the Play services settings come from the s23-ultra-tweaks project. The Mosey settings were
+found in the Mosey app itself.
 
 Other OnePlus 11 models and builds are untested. To support one, compare all of these parts first, then
 build with its own `kernel/phone.symvers` and `kernel/config`, check the positions in `mhifix.c`, and
