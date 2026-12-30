@@ -28,12 +28,17 @@ driver_name() {
 	fi
 }
 
-# Off <-> on, from the next restart. Nothing is swapped while the phone runs.
+# Off <-> on. The driver changes at the next restart, the Play services settings right away.
 toggle() {
 	if [ -e "$STATE/off" ]; then
 		rm -f "$STATE/off" "$STATE/failures" "$STATE/pending"
 		log "switched on by you"
-		echo "AirDrop will be ON after you restart the phone."
+		if [ "$(cat "$STATE/status" 2>/dev/null)" = on ]; then # off and on again without a restart
+			gms_on && log "Play services settings put back"
+			echo "AirDrop is still ON."
+		else
+			echo "AirDrop will be ON after you restart the phone."
+		fi
 	else
 		echo "$OFF_BY_USER" >"$STATE/off"
 		log "$OFF_BY_USER"
