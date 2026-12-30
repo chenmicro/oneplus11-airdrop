@@ -101,6 +101,9 @@ set_up_tools() {
 	mkdir -p "$WORK/hostbin" "$WORK/out"
 	ln -sf "$bt/linux-x86/bin/gavinhoward-bc" "$WORK/hostbin/bc"
 	export PATH=$TOOLS/clang/bin:$WORK/hostbin:$bt/path/linux-x86:$bt/linux-x86/bin:$kbt/bin:/usr/bin:/bin
+	# the kernel must not pick up libraries of this computer: our compiler does not see them
+	unset PKG_CONFIG_PATH
+	export PKG_CONFIG_LIBDIR=$WORK/none
 	export BISON_PKGDATADIR=$bt/common/bison M4=$bt/linux-x86/bin/m4
 
 	local sysroot="--sysroot=$gcc/sysroot"
