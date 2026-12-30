@@ -4,9 +4,9 @@ A KernelSU module that lets the OnePlus 11 send to and receive from Apple device
 through the Quick Share that is already on the phone.
 
 > [!WARNING]
-> **Early version.** It replaces the Wi-Fi driver while the phone runs. File transfers worked in both
-> directions with a Mac in a short test of the same parts. The module itself has not been tested on a
-> phone yet, and neither have iPhones, large files or a full day of use. Use it at your own risk.
+> **Early version.** It replaces the Wi-Fi driver while the phone runs. Tested on one phone: it starts by
+> itself after a restart, and file transfers with a Mac work in both directions. iPhones, large files,
+> battery use and a full day of use have not been tested yet. Use it at your own risk.
 
 ## What you need
 
@@ -73,6 +73,24 @@ family of Wi-Fi chip, and its firmware does. At each boot the module:
 | `kernel/` | build of the three kernel modules |
 | `tools/` | packaging, firmware script, language checks, Play services settings tool |
 | `third_party/` | the driver sources, as submodules |
+
+## What it depends on
+
+The model and build number stand for the parts below. A system update can change several of them at
+once, so the module only runs on the one build it was tested with.
+
+| Part | Why |
+|---|---|
+| Kernel and its driver modules | the kernel only loads a driver whose function checksums match (`kernel/phone.symvers`) |
+| Memory layout of `cnss2.ko` and `mhi.ko` | `mhifix` frees memory at exact places in them. It checks the layout first |
+| Wi-Fi chip, PCI ID 17cb:1107 | the S24 firmware is made for this chip family |
+| OnePlus's Wi-Fi driver, settings file and folders | the module covers exactly these files |
+| Mosey, and the line that switches it off | it does the AirDrop part |
+| Google Play services | its settings connect Quick Share to Mosey, and can change with an app update |
+
+Other OnePlus 11 models and builds are untested. To support one, compare all of these parts first, then
+build with its own `kernel/phone.symvers` and `kernel/config`, check the positions in `mhifix.c`, and
+change the values in `module/lib/common.sh`.
 
 ## Build
 
